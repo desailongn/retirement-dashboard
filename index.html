@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Retirement Plan</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<style>
+:root {
+  --bg-primary: #0d1117;
+  --bg-secondary: #161b22;
+  --bg-tertiary: #1c2333;
+  --border: #30363d;
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #6e7681;
+  --accent-blue: #58a6ff;
+  --accent-green: #3fb950;
+  --accent-orange: #d29922;
+  --accent-purple: #bc8cff;
+  --accent-red: #f85149;
+  --accent-yellow: #e3b341;
+  --accent-cyan: #39d2c0;
+  --accent-pink: #f778ba;
+  --input-bg: #0d1117;
+  --hover-bg: #1f2937;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.header h1 { font-size: 18px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.header .subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.header .meta { font-size: 11px; color: var(--text-secondary); text-align: right; }
+
+/* Scenario Pills */
+.scenario-pills {
+  display: flex;
+  gap: 8px;
+  padding: 12px 24px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.scenario-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 2px solid;
+  background: transparent;
+  color: var(--text-primary);
+  transition: all 0.2s;
+}
+.scenario-pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.scenario-pill.active { background: rgba(255,255,255,0.08); }
+
+/* Chart/Table Toggle */
+.view-toggle {
+  display: flex;
+  gap: 0;
+  margin-left: auto;
+}
+.view-toggle button {
+  padding: 6px 16px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.view-toggle button:first-child { border-radius: 6px 0 0 6px; }
+.view-toggle button:last-child { border-radius: 0 6px 6px 0; }
+.view-toggle button.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+
+/* Chart Area */
+.chart-container {
+  padding: 0 24px;
+  height: 380px;
+  position: relative;
+  transition: height 0.3s ease;
+}
+.chart-container canvas { width: 100% !important; }
+.chart-legend {
+  display: flex;
+  gap: 24px;
+  padding: 8px 24px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.chart-legend-item { display: flex; align-items: center; gap: 6px; }
+.chart-legend-item .swatch { width: 10px; height: 10px; border-radius: 50%; }
+.chart-legend-item .value { font-weight: 700; }
+
+/* Table View */
+.table-container {
+  padding: 0 24px;
+  overflow-x: auto;
+  max-height: 400px;
+  overflow-y: auto;
+  display: none;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.data-table th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-secondary);
+  padding: 8px 12px;
+  text-align: right;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+  z-index: 2;
+}
+.data-table th:first-child, .data-table th:nth-child(2) { text-align: center; }
+.data-table td {
+  padding: 6px 12px;
+  text-align: right;
+  border-bottom: 1px solid rgba(48,54,61,0.5);
+  white-space: nowrap;
+}
+.data-table td:first-child, .data-table td:nth-child(2) { text-align: center; }
+.data-table tr:hover { background: var(--hover-bg); }
+.data-table .scenario-col { border-left: 3px solid; padding-left: 12px; }
+.data-table .negative { color: var(--accent-red); }
+
+/* Collapse Toggle */
+.collapse-toggle {
+  text-align: center;
+  padding: 8px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-size: 18px;
+}
+.collapse-toggle:hover { background: var(--hover-bg); }
+
+/* Bottom Panel */
+.bottom-panel {
+  display: flex;
+  min-height: 420px;
+}
+
+/* Sidebar Nav */
+.sidebar {
+  width: 160px;
+  min-width: 160px;
+  border-right: 1px solid var(--border);
+  padding: 16px 0;
+}
+.sidebar-title {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-muted);
+  padding: 0 16px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-secondary);
+  transition: all 0.15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-item:hover { background: var(--hover-bg); color: var(--text-primary); }
+.sidebar-item.active { color: var(--text-primary); border-left-color: var(--accent-blue); background: rgba(88,166,255,0.05); }
+.sidebar-item .icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+/* Content Area */
+.content-area {
+  flex: 1;
+  padding: 20px 28px;
+  overflow-y: auto;
+  max-height: 500px;
+}
+.content-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+.section-label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 20px;
+  margin-bottom: 12px;
+}
+.field-row {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 16px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.field-group { display: flex; flex-direction: column; gap: 4px; }
+.field-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.field-input {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--text-primary);
+  font-size: 13px;
+  width: 180px;
+}
+.field-input:focus { outline: none; border-color: var(--accent-blue); }
+.field-input-sm { width: 100px; }
+.field-input-xs { width: 70px; }
+.field-suffix { font-size: 12px; color: var(--text-secondary); padding-bottom: 8px; }
+
+select.field-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%238b949e' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+  cursor: pointer;
+}
+
+/* Cards for items */
+.item-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.item-card .item-info { flex: 1; }
+.item-card .item-name { font-size: 13px; font-weight: 500; }
+.item-card .item-detail { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+.item-card .item-actions { display: flex; gap: 8px; }
+.icon-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px;
+  border-radius: 4px;
+}
+.icon-btn:hover { color: var(--text-primary); background: var(--hover-bg); }
+
+/* Buttons */
+.btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+.btn:hover { background: var(--hover-bg); }
+.btn-primary { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+.btn-primary:hover { background: #4090e0; }
+.btn-danger { color: var(--accent-red); }
+.btn-danger:hover { background: rgba(248,81,73,0.1); }
+
+.btn-add {
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.btn-add:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+/* Editing scenario pills row */
+.editing-row {
+  display: flex;
+  gap: 8px;
+  padding: 12px 24px;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.editing-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+.editing-pill {
+  padding: 4px 14px;
+  border-radius: 16px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 2px solid;
+  background: transparent;
+  color: var(--text-primary);
+}
+.editing-pill.active { background: rgba(255,255,255,0.12); font-weight: 600; }
+
+.update-btn {
+  margin-left: auto;
+  padding: 6px 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.update-btn:hover { background: var(--hover-bg); }
+
+/* Modal overlay */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  min-width: 400px;
+  max-width: 550px;
+}
+.modal h3 { margin-bottom: 16px; font-size: 16px; }
+.modal .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+/* Income change event cards */
+.event-card {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+.event-card .event-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.event-card .event-title { font-size: 13px; font-weight: 500; }
+
+/* Expense categories */
+.expense-category {
+  margin-bottom: 16px;
+}
+.expense-category-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+/* Settings section */
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.settings-label { font-size: 13px; }
+.settings-desc { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+/* Person section */
+.person-section {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.person-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.person-name { font-size: 14px; font-weight: 600; }
+
+/* Tax info box */
+.tax-info {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Responsive scenario colors */
+.color-0 { --sc: #58a6ff; }
+.color-1 { --sc: #3fb950; }
+.color-2 { --sc: #d29922; }
+.color-3 { --sc: #bc8cff; }
+.color-4 { --sc: #f778ba; }
+.color-5 { --sc: #39d2c0; }
+.color-6 { --sc: #f85149; }
+.color-7 { --sc: #e3b341; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div>
+    <h1>MY RETIREMENT PLAN</h1>
+    <div class="subtitle">Net worth projection dashboard</div>
+  </div>
+  <div class="meta">
+    Federal brackets: 2024 &middot; Approximate state &amp; city rates<br>
+    For planning purposes only
+  </div>
+</div>
+
+<!-- Scenario Pills + View Toggle -->
+<div class="scenario-pills" id="topPills">
+  <!-- generated dynamically -->
+  <div class="view-toggle">
+    <button id="btnChart" class="active" onclick="setView('chart')">Chart</button>
+    <button id="btnTable" onclick="setView('table')">Table</button>
+  </div>
+</div>
+
+<!-- Chart -->
+<div class="chart-container" id="chartWrap">
+  <canvas id="mainChart"></canvas>
+</div>
+<div class="chart-legend" id="chartLegend"></div>
+
+<!-- Table -->
+<div class="table-container" id="tableWrap">
+  <table class="data-table" id="dataTable"></table>
+</div>
+
+<!-- Collapse toggle -->
+<div class="collapse-toggle" id="collapseToggle" onclick="togglePanel()">&#8964;</div>
+
+<!-- Editing row -->
+<div class="editing-row" id="editingRow">
+  <span class="editing-label">Editing:</span>
+  <!-- scenario editing pills generated dynamically -->
+  <button class="btn-add" id="addScenarioBtn" onclick="openAddScenario()">+ Add scenario</button>
+  <button class="update-btn" onclick="updateChart()">&#8635; Update Chart</button>
+</div>
+
+<!-- Bottom Panel -->
+<div class="bottom-panel" id="bottomPanel">
+  <div class="sidebar">
+    <div class="sidebar-title">Inputs Influencing Model</div>
+    <div class="sidebar-item active" data-tab="portfolio" onclick="switchTab('portfolio')">
+      <span class="icon" style="background:#2d6a2d;">$</span> Portfolio
+    </div>
+    <div class="sidebar-item" data-tab="income" onclick="switchTab('income')">
+      <span class="icon" style="background:#2d5a3d;">&#8599;</span> Income
+    </div>
+    <div class="sidebar-item" data-tab="taxes" onclick="switchTab('taxes')">
+      <span class="icon" style="background:#4a3d2d;">&#9733;</span> Taxes
+    </div>
+    <div class="sidebar-item" data-tab="expenses" onclick="switchTab('expenses')">
+      <span class="icon" style="background:#2d3d5a;">&#9830;</span> Major Expenses
+    </div>
+    <div class="sidebar-item" data-tab="scenarios" onclick="switchTab('scenarios')">
+      <span class="icon" style="background:#3d2d5a;">&#9679;</span> Scenarios
+    </div>
+    <div class="sidebar-item" data-tab="settings" onclick="switchTab('settings')">
+      <span class="icon" style="background:#3d3d3d;">&#9881;</span> Settings
+    </div>
+  </div>
+
+  <!-- Content Panels -->
+  <div class="content-area" id="contentArea">
+    <!-- Panels injected by JS -->
+  </div>
+</div>
+
+<!-- Add Scenario Modal -->
+<div class="modal-overlay" id="scenarioModal">
+  <div class="modal">
+    <h3>Add New Scenario</h3>
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Scenario Name</label>
+      <input class="field-input" id="newScenarioName" placeholder="e.g. Stay in TX until '30">
+    </div>
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Base On Existing Scenario (optional)</label>
+      <select class="field-input" id="baseScenarioSelect" style="width:100%;">
+        <option value="">Start from scratch</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('scenarioModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addScenario()">Create Scenario</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generic Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal" id="editModalContent"></div>
+</div>
+
+<script>
+// ============================================================
+// DATA MODEL
+// ============================================================
+
+const SCENARIO_COLORS = ['#58a6ff','#3fb950','#d29922','#bc8cff','#f778ba','#39d2c0','#f85149','#e3b341'];
+
+const STATE_TAX_RATES = {
+  'Alabama': 0.05, 'Alaska': 0, 'Arizona': 0.025, 'Arkansas': 0.047, 'California': 0.0930,
+  'Colorado': 0.044, 'Connecticut': 0.0699, 'Delaware': 0.066, 'Florida': 0, 'Georgia': 0.0549,
+  'Hawaii': 0.11, 'Idaho': 0.058, 'Illinois': 0.0495, 'Indiana': 0.0315, 'Iowa': 0.06,
+  'Kansas': 0.057, 'Kentucky': 0.04, 'Louisiana': 0.0425, 'Maine': 0.0715, 'Maryland': 0.0575,
+  'Massachusetts': 0.05, 'Michigan': 0.0425, 'Minnesota': 0.0985, 'Mississippi': 0.05,
+  'Missouri': 0.048, 'Montana': 0.0675, 'Nebraska': 0.0664, 'Nevada': 0, 'New Hampshire': 0,
+  'New Jersey': 0.1075, 'New Mexico': 0.059, 'New York': 0.109, 'North Carolina': 0.0475,
+  'North Dakota': 0.0295, 'Ohio': 0.04, 'Oklahoma': 0.0475, 'Oregon': 0.099, 'Pennsylvania': 0.0307,
+  'Rhode Island': 0.0599, 'South Carolina': 0.064, 'South Dakota': 0, 'Tennessee': 0,
+  'Texas': 0, 'Utah': 0.0485, 'Vermont': 0.0875, 'Virginia': 0.0575, 'Washington': 0,
+  'West Virginia': 0.065, 'Wisconsin': 0.0765, 'Wyoming': 0, 'District of Columbia': 0.1075
+};
+
+// Cities organized by state — focus on cities with local/municipal income taxes
+// plus major cities for states without local income tax
+const STATE_CITIES = {
+  'Alabama': [
+    { name: 'Birmingham', rate: 0.01 },
+    { name: 'Montgomery', rate: 0.01 },
+    { name: 'Huntsville', rate: 0 }
+  ],
+  'Alaska': [
+    { name: 'Anchorage', rate: 0 }, { name: 'Fairbanks', rate: 0 }, { name: 'Juneau', rate: 0 }
+  ],
+  'Arizona': [
+    { name: 'Phoenix', rate: 0 }, { name: 'Tucson', rate: 0 }, { name: 'Scottsdale', rate: 0 }
+  ],
+  'Arkansas': [
+    { name: 'Little Rock', rate: 0 }, { name: 'Fayetteville', rate: 0 }, { name: 'Fort Smith', rate: 0 }
+  ],
+  'California': [
+    { name: 'Los Angeles', rate: 0 }, { name: 'San Francisco', rate: 0 }, { name: 'San Diego', rate: 0 },
+    { name: 'San Jose', rate: 0 }, { name: 'Sacramento', rate: 0 }
+  ],
+  'Colorado': [
+    { name: 'Denver', rate: 0.0055 }, { name: 'Aurora', rate: 0.002 }, { name: 'Colorado Springs', rate: 0 },
+    { name: 'Greenwood Village', rate: 0.004 }
+  ],
+  'Connecticut': [
+    { name: 'Hartford', rate: 0 }, { name: 'New Haven', rate: 0 }, { name: 'Stamford', rate: 0 }
+  ],
+  'Delaware': [
+    { name: 'Wilmington', rate: 0.0125 }, { name: 'Dover', rate: 0 }, { name: 'Newark', rate: 0 }
+  ],
+  'District of Columbia': [
+    { name: 'Washington DC', rate: 0 }
+  ],
+  'Florida': [
+    { name: 'Miami', rate: 0 }, { name: 'Tampa', rate: 0 }, { name: 'Orlando', rate: 0 },
+    { name: 'Jacksonville', rate: 0 }, { name: 'Fort Lauderdale', rate: 0 }
+  ],
+  'Georgia': [
+    { name: 'Atlanta', rate: 0 }, { name: 'Savannah', rate: 0 }, { name: 'Augusta', rate: 0 }
+  ],
+  'Hawaii': [
+    { name: 'Honolulu', rate: 0 }, { name: 'Maui', rate: 0 }, { name: 'Kailua', rate: 0 }
+  ],
+  'Idaho': [
+    { name: 'Boise', rate: 0 }, { name: 'Meridian', rate: 0 }, { name: 'Nampa', rate: 0 }
+  ],
+  'Illinois': [
+    { name: 'Chicago', rate: 0 }, { name: 'Springfield', rate: 0 }, { name: 'Naperville', rate: 0 }
+  ],
+  'Indiana': [
+    { name: 'Indianapolis', rate: 0.0202 }, { name: 'Fort Wayne', rate: 0.0148 },
+    { name: 'Evansville', rate: 0.0148 }, { name: 'South Bend', rate: 0.0148 }
+  ],
+  'Iowa': [
+    { name: 'Des Moines', rate: 0 }, { name: 'Cedar Rapids', rate: 0 }, { name: 'Davenport', rate: 0 }
+  ],
+  'Kansas': [
+    { name: 'Wichita', rate: 0 }, { name: 'Overland Park', rate: 0 }, { name: 'Kansas City KS', rate: 0 }
+  ],
+  'Kentucky': [
+    { name: 'Louisville', rate: 0.0285 }, { name: 'Lexington', rate: 0.025 },
+    { name: 'Bowling Green', rate: 0.02 }, { name: 'Covington', rate: 0.025 }
+  ],
+  'Louisiana': [
+    { name: 'New Orleans', rate: 0 }, { name: 'Baton Rouge', rate: 0 }, { name: 'Shreveport', rate: 0 }
+  ],
+  'Maine': [
+    { name: 'Portland', rate: 0 }, { name: 'Lewiston', rate: 0 }, { name: 'Bangor', rate: 0 }
+  ],
+  'Maryland': [
+    { name: 'Baltimore', rate: 0.032 }, { name: 'Annapolis', rate: 0 }, { name: 'Frederick', rate: 0 },
+    { name: 'Rockville', rate: 0 }, { name: 'Howard County', rate: 0.032 },
+    { name: 'Montgomery County', rate: 0.032 }, { name: 'Prince Georges County', rate: 0.032 }
+  ],
+  'Massachusetts': [
+    { name: 'Boston', rate: 0 }, { name: 'Worcester', rate: 0 }, { name: 'Cambridge', rate: 0 }
+  ],
+  'Michigan': [
+    { name: 'Detroit', rate: 0.024 }, { name: 'Grand Rapids', rate: 0.015 },
+    { name: 'Flint', rate: 0.01 }, { name: 'Lansing', rate: 0.01 },
+    { name: 'Ann Arbor', rate: 0.01 }, { name: 'Pontiac', rate: 0.01 }
+  ],
+  'Minnesota': [
+    { name: 'Minneapolis', rate: 0 }, { name: 'St. Paul', rate: 0 }, { name: 'Rochester', rate: 0 }
+  ],
+  'Mississippi': [
+    { name: 'Jackson', rate: 0 }, { name: 'Gulfport', rate: 0 }, { name: 'Hattiesburg', rate: 0 }
+  ],
+  'Missouri': [
+    { name: 'Kansas City MO', rate: 0.01 }, { name: 'St. Louis', rate: 0.01 },
+    { name: 'Springfield', rate: 0 }, { name: 'Columbia', rate: 0 }
+  ],
+  'Montana': [
+    { name: 'Billings', rate: 0 }, { name: 'Missoula', rate: 0 }, { name: 'Great Falls', rate: 0 }
+  ],
+  'Nebraska': [
+    { name: 'Omaha', rate: 0 }, { name: 'Lincoln', rate: 0 }, { name: 'Bellevue', rate: 0 }
+  ],
+  'Nevada': [
+    { name: 'Las Vegas', rate: 0 }, { name: 'Reno', rate: 0 }, { name: 'Henderson', rate: 0 }
+  ],
+  'New Hampshire': [
+    { name: 'Manchester', rate: 0 }, { name: 'Nashua', rate: 0 }, { name: 'Concord', rate: 0 }
+  ],
+  'New Jersey': [
+    { name: 'Newark', rate: 0 }, { name: 'Jersey City', rate: 0 }, { name: 'Hoboken', rate: 0 }
+  ],
+  'New Mexico': [
+    { name: 'Albuquerque', rate: 0 }, { name: 'Santa Fe', rate: 0 }, { name: 'Las Cruces', rate: 0 }
+  ],
+  'New York': [
+    { name: 'New York City', rate: 0.03876 }, { name: 'Yonkers', rate: 0.01959 },
+    { name: 'Albany', rate: 0 }, { name: 'Buffalo', rate: 0 }, { name: 'Syracuse', rate: 0 }
+  ],
+  'North Carolina': [
+    { name: 'Charlotte', rate: 0 }, { name: 'Raleigh', rate: 0 }, { name: 'Durham', rate: 0 }
+  ],
+  'North Dakota': [
+    { name: 'Fargo', rate: 0 }, { name: 'Bismarck', rate: 0 }, { name: 'Grand Forks', rate: 0 }
+  ],
+  'Ohio': [
+    { name: 'Columbus', rate: 0.025 }, { name: 'Cleveland', rate: 0.025 },
+    { name: 'Cincinnati', rate: 0.021 }, { name: 'Toledo', rate: 0.025 },
+    { name: 'Akron', rate: 0.025 }, { name: 'Dayton', rate: 0.025 },
+    { name: 'Youngstown', rate: 0.0275 }, { name: 'Canton', rate: 0.02 }
+  ],
+  'Oklahoma': [
+    { name: 'Oklahoma City', rate: 0 }, { name: 'Tulsa', rate: 0 }, { name: 'Norman', rate: 0 }
+  ],
+  'Oregon': [
+    { name: 'Portland (Metro)', rate: 0.01 }, { name: 'Eugene', rate: 0 }, { name: 'Salem', rate: 0 },
+    { name: 'Multnomah County', rate: 0.015 }
+  ],
+  'Pennsylvania': [
+    { name: 'Philadelphia', rate: 0.0379 }, { name: 'Pittsburgh', rate: 0.03 },
+    { name: 'Scranton', rate: 0.034 }, { name: 'Reading', rate: 0.031 },
+    { name: 'Harrisburg', rate: 0.02 }, { name: 'Allentown', rate: 0.0195 },
+    { name: 'Erie', rate: 0.0162 }, { name: 'Lancaster', rate: 0.012 }
+  ],
+  'Rhode Island': [
+    { name: 'Providence', rate: 0 }, { name: 'Warwick', rate: 0 }, { name: 'Cranston', rate: 0 }
+  ],
+  'South Carolina': [
+    { name: 'Charleston', rate: 0 }, { name: 'Columbia', rate: 0 }, { name: 'Greenville', rate: 0 }
+  ],
+  'South Dakota': [
+    { name: 'Sioux Falls', rate: 0 }, { name: 'Rapid City', rate: 0 }, { name: 'Aberdeen', rate: 0 }
+  ],
+  'Tennessee': [
+    { name: 'Nashville', rate: 0 }, { name: 'Memphis', rate: 0 }, { name: 'Knoxville', rate: 0 }
+  ],
+  'Texas': [
+    { name: 'Houston', rate: 0 }, { name: 'Dallas', rate: 0 }, { name: 'Austin', rate: 0 },
+    { name: 'San Antonio', rate: 0 }, { name: 'Fort Worth', rate: 0 }
+  ],
+  'Utah': [
+    { name: 'Salt Lake City', rate: 0 }, { name: 'Provo', rate: 0 }, { name: 'Ogden', rate: 0 }
+  ],
+  'Vermont': [
+    { name: 'Burlington', rate: 0 }, { name: 'Montpelier', rate: 0 }, { name: 'Rutland', rate: 0 }
+  ],
+  'Virginia': [
+    { name: 'Virginia Beach', rate: 0 }, { name: 'Richmond', rate: 0 }, { name: 'Norfolk', rate: 0 },
+    { name: 'Arlington', rate: 0 }
+  ],
+  'Washington': [
+    { name: 'Seattle', rate: 0 }, { name: 'Spokane', rate: 0 }, { name: 'Tacoma', rate: 0 },
+    { name: 'Bellevue', rate: 0 }
+  ],
+  'West Virginia': [
+    { name: 'Charleston', rate: 0.01 }, { name: 'Huntington', rate: 0.01 },
+    { name: 'Morgantown', rate: 0.01 }
+  ],
+  'Wisconsin': [
+    { name: 'Milwaukee', rate: 0 }, { name: 'Madison', rate: 0 }, { name: 'Green Bay', rate: 0 }
+  ],
+  'Wyoming': [
+    { name: 'Cheyenne', rate: 0 }, { name: 'Casper', rate: 0 }, { name: 'Laramie', rate: 0 }
+  ]
+};
+
+// Build flat lookup from STATE_CITIES for tax calc
+const CITY_TAX_RATES = { 'None': 0 };
+for (const state in STATE_CITIES) {
+  for (const city of STATE_CITIES[state]) {
+    CITY_TAX_RATES[city.name] = city.rate;
+  }
+}
+
+// Helper to get city options for a given state
+function getCitiesForState(state) {
+  return STATE_CITIES[state] || [];
+}
+
+// 2024 Federal Tax Brackets
+const FED_BRACKETS_SINGLE = [
+  [11600, 0.10], [47150, 0.12], [100525, 0.22], [191950, 0.24],
+  [243725, 0.32], [609350, 0.35], [Infinity, 0.37]
+];
+const FED_BRACKETS_MFJ = [
+  [23200, 0.10], [94300, 0.12], [201050, 0.22], [383900, 0.24],
+  [487450, 0.32], [731200, 0.35], [Infinity, 0.37]
+];
+const FED_STD_DEDUCTION = { 'Single': 14600, 'Married Filing Jointly': 29200, 'Married Filing Separately': 14600, 'Head of Household': 21900 };
+
+let appData = {
+  currentYear: 2026,
+  retirementAge: 65,
+  currentAge: 31,
+  projectionYears: 35,
+  activeScenario: 0,
+  scenarios: [
+    createDefaultScenario("Scenario 1")
+  ]
+};
+
+function createDefaultScenario(name) {
+  return {
+    name: name,
+    portfolio: { currentValue: 500000, annualReturn: 7 },
+    filingStatus: 'Married Filing Jointly',
+    otherAssets: [],
+    people: [
+      { name: 'Person 1', annualIncome: 200000, growthRate: 3, incomeChangeEvents: [] }
+    ],
+    taxes: {
+      state: 'Texas',
+      city: 'None',
+      stateMoveEvents: []
+    },
+    expenses: {
+      annual: 100000,
+      expenseGrowth: 3,
+      items: []
+    },
+    retirementYear: null,  // null = auto-calculate based on age
+    annualRetirementSpending: 200000
+  };
+}
+
+// ============================================================
+// RENDERING HELPERS
+// ============================================================
+
+function fmt(n) {
+  if (n === 0) return '$0';
+  const abs = Math.abs(n);
+  let str;
+  if (abs >= 1e6) str = '$' + (abs / 1e6).toFixed(2) + 'M';
+  else if (abs >= 1e3) str = '$' + (abs / 1e3).toFixed(1) + 'K';
+  else str = '$' + abs.toFixed(0);
+  return n < 0 ? '-' + str : str;
+}
+
+function fmtFull(n) {
+  return '$' + Math.round(n).toLocaleString();
+}
+
+// ============================================================
+// TAX CALCULATION
+// ============================================================
+
+function calcFederalTax(income, filingStatus) {
+  const deduction = FED_STD_DEDUCTION[filingStatus] || 29200;
+  let taxable = Math.max(0, income - deduction);
+  const brackets = (filingStatus === 'Married Filing Jointly') ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  let tax = 0;
+  let prev = 0;
+  for (const [limit, rate] of brackets) {
+    const chunk = Math.min(taxable, limit) - prev;
+    if (chunk <= 0) break;
+    tax += chunk * rate;
+    prev = limit;
+  }
+  // FICA (Social Security + Medicare) — simplified
+  const ss = Math.min(income, 168600) * 0.062;
+  const med = income * 0.0145 + Math.max(0, income - 200000) * 0.009;
+  return tax + ss + med;
+}
+
+function calcStateTax(income, state) {
+  return income * (STATE_TAX_RATES[state] || 0);
+}
+
+function calcCityTax(income, city) {
+  return income * (CITY_TAX_RATES[city] || 0);
+}
+
+function calcTotalTax(income, filingStatus, state, city) {
+  return calcFederalTax(income, filingStatus) + calcStateTax(income, state) + calcCityTax(income, city);
+}
+
+// ============================================================
+// PROJECTION ENGINE
+// ============================================================
+
+function projectScenario(sc) {
+  const years = [];
+  const startYear = appData.currentYear;
+  const numYears = appData.projectionYears;
+  let portfolioValue = sc.portfolio.currentValue;
+
+  // Add other assets to starting portfolio
+  let otherAssetsValue = sc.otherAssets.reduce((sum, a) => sum + (a.value || 0), 0);
+
+  for (let i = 0; i < numYears; i++) {
+    const year = startYear + i;
+    const age = appData.currentAge + i;
+
+    // Determine current state/city based on move events
+    let currentState = sc.taxes.state;
+    let currentCity = sc.taxes.city;
+    for (const move of sc.taxes.stateMoveEvents) {
+      if (year >= move.year) {
+        currentState = move.state;
+        currentCity = move.city || 'None';
+      }
+    }
+
+    // Calculate total income from all people
+    let totalIncome = 0;
+    for (const person of sc.people) {
+      let income = person.annualIncome * Math.pow(1 + person.growthRate / 100, i);
+      // Apply income change events
+      for (const evt of person.incomeChangeEvents) {
+        if (year >= evt.year) {
+          const yearsInEvent = year - evt.year;
+          let eventIncome = evt.newIncome * Math.pow(1 + (evt.growthRate || 0) / 100, yearsInEvent);
+          if (evt.incomeCap && eventIncome > evt.incomeCap) eventIncome = evt.incomeCap;
+          income = eventIncome;
+        }
+      }
+      // Check retirement (income drops to 0)
+      const retYear = sc.retirementYear || (startYear + (sc.retirementAge || appData.retirementAge) - appData.currentAge);
+      if (year >= retYear) income = 0;
+      totalIncome += income;
+    }
+
+    // Calculate taxes
+    const taxes = totalIncome > 0 ? calcTotalTax(totalIncome, sc.filingStatus, currentState, currentCity) : 0;
+    const afterTax = totalIncome - taxes;
+
+    // Calculate expenses
+    let annualExpenses = sc.expenses.annual * Math.pow(1 + (sc.expenses.expenseGrowth || 3) / 100, i);
+
+    // Add major expense items for this year
+    for (const item of sc.expenses.items) {
+      if (year >= item.startYear && year <= (item.endYear || item.startYear)) {
+        annualExpenses += item.annualCost || 0;
+      }
+    }
+
+    // Check if retired — use retirement spending
+    const retYear = sc.retirementYear || (startYear + (appData.retirementAge) - appData.currentAge);
+    if (year >= retYear) {
+      annualExpenses = sc.annualRetirementSpending || 200000;
+    }
+
+    // Net to portfolio
+    const netToPortfolio = afterTax - annualExpenses;
+
+    // Portfolio growth
+    portfolioValue = portfolioValue * (1 + sc.portfolio.annualReturn / 100) + netToPortfolio;
+
+    // Other assets growth (simple — no growth by default)
+    for (const a of sc.otherAssets) {
+      otherAssetsValue += (a.value || 0) * (a.growthRate || 0) / 100;
+    }
+
+    const netWorth = portfolioValue + otherAssetsValue;
+
+    years.push({
+      year, age, income: totalIncome, taxes, afterTax, expenses: annualExpenses,
+      netToPortfolio, portfolioValue, netWorth, state: currentState, city: currentCity
+    });
+  }
+  return years;
+}
+
+// ============================================================
+// CHART
+// ============================================================
+
+let mainChart = null;
+
+// Custom plugin to draw event marker icons on the chart
+const eventMarkerPlugin = {
+  id: 'eventMarkers',
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    const markers = chart._eventMarkers;
+    if (!markers || !markers.length) return;
+
+    markers.forEach(m => {
+      const meta = chart.getDatasetMeta(m.datasetIndex);
+      if (!meta || meta.hidden) return;
+      const point = meta.data[m.pointIndex];
+      if (!point) return;
+      const x = point.x;
+      const y = point.y;
+
+      ctx.save();
+
+      // Draw dashed vertical line from point down
+      ctx.beginPath();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = m.color + '60';
+      ctx.lineWidth = 1;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, chart.chartArea.bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw marker icon background
+      const size = 10;
+      const iconY = y - size - 8;
+
+      // Diamond shape
+      ctx.beginPath();
+      ctx.moveTo(x, iconY - size);
+      ctx.lineTo(x + size, iconY);
+      ctx.lineTo(x, iconY + size);
+      ctx.lineTo(x - size, iconY);
+      ctx.closePath();
+      ctx.fillStyle = m.iconBg;
+      ctx.fill();
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Draw icon symbol inside diamond
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(m.icon, x, iconY);
+
+      // Draw tooltip label below diamond if there's room, or above
+      ctx.font = '9px -apple-system, sans-serif';
+      ctx.fillStyle = m.color;
+      ctx.textAlign = 'center';
+      const labelY = iconY - size - 5;
+      ctx.fillText(m.label, x, labelY);
+
+      ctx.restore();
+    });
+  }
+};
+
+Chart.register(eventMarkerPlugin);
+
+function renderChart() {
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  const datasets = [];
+  const legendHtml = [];
+  const annotations = {};
+  const eventMarkers = []; // {datasetIndex, pointIndex, icon, label, color, iconBg}
+
+  appData.scenarios.forEach((sc, idx) => {
+    const projection = projectScenario(sc);
+    const color = SCENARIO_COLORS[idx % SCENARIO_COLORS.length];
+    const retYear = sc.retirementYear || (appData.currentYear + appData.retirementAge - appData.currentAge);
+    const retEntry = projection.find(p => p.year === retYear);
+    const retNW = retEntry ? retEntry.netWorth : projection[projection.length - 1].netWorth;
+
+    datasets.push({
+      label: sc.name,
+      data: projection.map(p => ({ x: p.year, y: p.netWorth })),
+      borderColor: color,
+      backgroundColor: color + '20',
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      tension: 0.3,
+      fill: false
+    });
+
+    legendHtml.push(`<div class="chart-legend-item"><div class="swatch" style="background:${color}"></div>${sc.name}: <span class="value" style="color:${color}">${fmt(retNW)} at retirement</span></div>`);
+
+    const dsIdx = datasets.length - 1;
+
+    // Retirement marker
+    if (retEntry) {
+      const ptIdx = projection.indexOf(retEntry);
+      eventMarkers.push({
+        datasetIndex: dsIdx, pointIndex: ptIdx,
+        icon: 'R', label: 'Retire',
+        color: '#3fb950', iconBg: '#1a4d2e'
+      });
+    }
+
+    // Income change events
+    sc.people.forEach(person => {
+      person.incomeChangeEvents.forEach(evt => {
+        const ptIdx = projection.findIndex(p => p.year === evt.year);
+        if (ptIdx >= 0) {
+          eventMarkers.push({
+            datasetIndex: dsIdx, pointIndex: ptIdx,
+            icon: '$', label: evt.label || 'Job change',
+            color: '#d29922', iconBg: '#4a3d1a'
+          });
+        }
+      });
+    });
+
+    // State move events
+    sc.taxes.stateMoveEvents.forEach(evt => {
+      const ptIdx = projection.findIndex(p => p.year === evt.year);
+      if (ptIdx >= 0) {
+        eventMarkers.push({
+          datasetIndex: dsIdx, pointIndex: ptIdx,
+          icon: '\u2302', label: evt.state,
+          color: '#bc8cff', iconBg: '#3d2a5c'
+        });
+      }
+    });
+
+    // Major expense start events
+    sc.expenses.items.forEach(item => {
+      const ptIdx = projection.findIndex(p => p.year === item.startYear);
+      if (ptIdx >= 0) {
+        eventMarkers.push({
+          datasetIndex: dsIdx, pointIndex: ptIdx,
+          icon: '!', label: item.name,
+          color: '#f778ba', iconBg: '#4d2a3d'
+        });
+      }
+    });
+  });
+
+  if (mainChart) mainChart.destroy();
+
+  mainChart = new Chart(ctx, {
+    type: 'line',
+    data: { datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 35 } },
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`
+          }
+        },
+        annotation: { annotations }
+      },
+      scales: {
+        x: {
+          type: 'linear',
+          ticks: { color: '#8b949e', stepSize: 3, callback: v => v },
+          grid: { color: '#21262d' }
+        },
+        y: {
+          ticks: {
+            color: '#8b949e',
+            callback: v => fmt(v)
+          },
+          grid: { color: '#21262d' }
+        }
+      }
+    }
+  });
+
+  // Attach markers to chart instance for the plugin to read
+  mainChart._eventMarkers = eventMarkers;
+
+  document.getElementById('chartLegend').innerHTML = legendHtml.join('');
+}
+
+// ============================================================
+// TABLE
+// ============================================================
+
+function renderTable() {
+  const table = document.getElementById('dataTable');
+  const activeIdx = appData.activeScenario;
+  const activeSc = appData.scenarios[activeIdx];
+  const projection = projectScenario(activeSc);
+
+  let headerHtml = `<thead><tr>
+    <th>Year</th><th>Age</th>
+    <th>Income<br><span style="font-weight:400;">${activeSc.name}</span></th>
+    <th>Taxes</th><th>After-Tax</th><th>Expenses</th><th>Net to Portfolio</th>`;
+
+  appData.scenarios.forEach((sc, idx) => {
+    const color = SCENARIO_COLORS[idx % SCENARIO_COLORS.length];
+    headerHtml += `<th class="scenario-col" style="border-color:${color}">${sc.name.toUpperCase()}<br>NET WORTH</th>`;
+  });
+  headerHtml += '</tr></thead>';
+
+  // Project all scenarios
+  const allProjections = appData.scenarios.map(sc => projectScenario(sc));
+
+  let bodyHtml = '<tbody>';
+  projection.forEach((row, i) => {
+    const ntpClass = row.netToPortfolio < 0 ? 'negative' : '';
+    bodyHtml += `<tr>
+      <td>${row.year}</td><td>${row.age}</td>
+      <td>${fmt(row.income)}</td><td>${fmt(row.taxes)}</td>
+      <td>${fmt(row.afterTax)}</td><td>${fmt(row.expenses)}</td>
+      <td class="${ntpClass}">${fmt(row.netToPortfolio)}</td>`;
+    allProjections.forEach((proj, idx) => {
+      const color = SCENARIO_COLORS[idx % SCENARIO_COLORS.length];
+      const nw = proj[i] ? proj[i].netWorth : 0;
+      bodyHtml += `<td class="scenario-col" style="border-color:${color}; background:${color}10;">${fmt(nw)}</td>`;
+    });
+    bodyHtml += '</tr>';
+  });
+  bodyHtml += '</tbody>';
+
+  table.innerHTML = headerHtml + bodyHtml;
+}
+
+// ============================================================
+// VIEW TOGGLE
+// ============================================================
+
+let currentView = 'chart';
+
+function setView(view) {
+  currentView = view;
+  document.getElementById('chartWrap').style.display = view === 'chart' ? 'block' : 'none';
+  document.getElementById('chartLegend').style.display = view === 'chart' ? 'flex' : 'none';
+  document.getElementById('tableWrap').style.display = view === 'table' ? 'block' : 'none';
+  document.getElementById('btnChart').classList.toggle('active', view === 'chart');
+  document.getElementById('btnTable').classList.toggle('active', view === 'table');
+  if (view === 'table') renderTable();
+}
+
+// ============================================================
+// PANEL COLLAPSE
+// ============================================================
+
+let panelCollapsed = false;
+function togglePanel() {
+  panelCollapsed = !panelCollapsed;
+  document.getElementById('bottomPanel').style.display = panelCollapsed ? 'none' : 'flex';
+  document.getElementById('editingRow').style.display = panelCollapsed ? 'none' : 'flex';
+  document.getElementById('collapseToggle').innerHTML = panelCollapsed ? '&#8963;' : '&#8964;';
+
+  // Expand chart/table to fill available space when panel is collapsed
+  const chartWrap = document.getElementById('chartWrap');
+  const tableWrap = document.getElementById('tableWrap');
+  if (panelCollapsed) {
+    chartWrap.style.height = 'calc(100vh - 160px)';
+    tableWrap.style.maxHeight = 'calc(100vh - 160px)';
+  } else {
+    chartWrap.style.height = '380px';
+    tableWrap.style.maxHeight = '400px';
+  }
+  // Resize chart to fit new container
+  if (mainChart) {
+    setTimeout(() => mainChart.resize(), 50);
+  }
+}
+
+// ============================================================
+// SCENARIO PILLS
+// ============================================================
+
+function renderScenarioPills() {
+  const topPills = document.getElementById('topPills');
+  const editingRow = document.getElementById('editingRow');
+
+  // Clear existing pills (keep view toggle and add btn)
+  const viewToggle = topPills.querySelector('.view-toggle');
+  topPills.innerHTML = '';
+  appData.scenarios.forEach((sc, idx) => {
+    const color = SCENARIO_COLORS[idx % SCENARIO_COLORS.length];
+    const pill = document.createElement('button');
+    pill.className = 'scenario-pill' + (idx === appData.activeScenario ? ' active' : '');
+    pill.style.borderColor = color;
+    pill.innerHTML = `<span class="dot" style="background:${color}"></span>${sc.name}`;
+    pill.onclick = () => { appData.activeScenario = idx; renderAll(); };
+    topPills.appendChild(pill);
+  });
+  topPills.appendChild(viewToggle);
+
+  // Editing row
+  const existingBtns = editingRow.querySelectorAll('.editing-pill');
+  existingBtns.forEach(b => b.remove());
+
+  const label = editingRow.querySelector('.editing-label');
+  let afterLabel = label.nextSibling;
+
+  const activeColor = SCENARIO_COLORS[appData.activeScenario % SCENARIO_COLORS.length];
+
+  appData.scenarios.forEach((sc, idx) => {
+    const color = SCENARIO_COLORS[idx % SCENARIO_COLORS.length];
+    const pill = document.createElement('button');
+    const isActive = idx === appData.activeScenario;
+    pill.className = 'editing-pill' + (isActive ? ' active' : '');
+    pill.style.borderColor = color;
+    if (isActive) {
+      pill.style.background = color + '30';
+      pill.style.color = color;
+      pill.style.boxShadow = '0 0 8px ' + color + '40';
+    }
+    pill.textContent = sc.name;
+    pill.onclick = () => { appData.activeScenario = idx; renderAll(); };
+    editingRow.insertBefore(pill, document.getElementById('addScenarioBtn'));
+  });
+
+  // Color the editing row top border and content area border to match active scenario
+  editingRow.style.borderTop = '2px solid ' + activeColor;
+  document.getElementById('contentArea').style.borderTop = '2px solid ' + activeColor + '40';
+}
+
+// ============================================================
+// TAB CONTENT RENDERING
+// ============================================================
+
+let currentTab = 'portfolio';
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.sidebar-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.tab === tab);
+  });
+  renderTabContent();
+}
+
+function scenarioTitle(label) {
+  const sc = appData.scenarios[appData.activeScenario];
+  const color = SCENARIO_COLORS[appData.activeScenario % SCENARIO_COLORS.length];
+  return `<div class="content-title"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color};margin-right:8px;"></span>${label} &mdash; <span style="color:${color}">${sc.name}</span></div>`;
+}
+
+function renderTabContent() {
+  const sc = appData.scenarios[appData.activeScenario];
+  const area = document.getElementById('contentArea');
+
+  switch (currentTab) {
+    case 'portfolio': renderPortfolioTab(sc, area); break;
+    case 'income': renderIncomeTab(sc, area); break;
+    case 'taxes': renderTaxesTab(sc, area); break;
+    case 'expenses': renderExpensesTab(sc, area); break;
+    case 'scenarios': renderScenariosTab(area); break;
+    case 'settings': renderSettingsTab(area); break;
+  }
+  autoSave();
+}
+
+// ---- PORTFOLIO TAB ----
+function renderPortfolioTab(sc, area) {
+  area.innerHTML = `
+    ${scenarioTitle('Investment Portfolio')}
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Current Portfolio Value</label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span style="color:var(--text-secondary)">$</span>
+          <input class="field-input" type="number" value="${sc.portfolio.currentValue}" onchange="getScenario().portfolio.currentValue=+this.value">
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Annual Return Rate</label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <input class="field-input field-input-xs" type="number" step="0.1" value="${sc.portfolio.annualReturn}" onchange="getScenario().portfolio.annualReturn=+this.value">
+          <span class="field-suffix">% / yr</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Filing Status</div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Federal Filing Status</label>
+        <select class="field-input" style="width:240px" onchange="getScenario().filingStatus=this.value">
+          ${['Single','Married Filing Jointly','Married Filing Separately','Head of Household'].map(s =>
+            `<option${sc.filingStatus===s?' selected':''}>${s}</option>`
+          ).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div class="section-label">Other Assets</div>
+    <div id="otherAssetsList">
+      ${sc.otherAssets.map((a, i) => `
+        <div class="item-card">
+          <div class="item-info">
+            <div class="item-name">${a.name}</div>
+            <div class="item-detail">${fmtFull(a.value)} &middot; ${a.growthRate ? a.growthRate+'% growth' : 'no growth'}</div>
+          </div>
+          <div class="item-actions">
+            <button class="icon-btn" onclick="editOtherAsset(${i})">&#9998;</button>
+            <button class="icon-btn" onclick="getScenario().otherAssets.splice(${i},1);renderTabContent();">&times;</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <button class="btn-add" onclick="addOtherAsset()">+ Add asset</button>
+  `;
+}
+
+// ---- INCOME TAB ----
+function renderIncomeTab(sc, area) {
+  let html = scenarioTitle('Income');
+
+  sc.people.forEach((person, pi) => {
+    html += `
+    <div class="person-section">
+      <div class="person-header">
+        <input class="field-input" style="width:160px;font-weight:600;background:transparent;border-color:transparent;"
+               value="${person.name}" onchange="getScenario().people[${pi}].name=this.value"
+               onfocus="this.style.borderColor='var(--border)'" onblur="this.style.borderColor='transparent'">
+        ${sc.people.length > 1 ? `<button class="btn btn-danger" onclick="getScenario().people.splice(${pi},1);renderTabContent();">Remove</button>` : ''}
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">Annual Income</label>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <span style="color:var(--text-secondary)">$</span>
+            <input class="field-input" type="number" value="${person.annualIncome}"
+                   onchange="getScenario().people[${pi}].annualIncome=+this.value">
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Annual Growth Rate</label>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <input class="field-input field-input-xs" type="number" step="0.1" value="${person.growthRate}"
+                   onchange="getScenario().people[${pi}].growthRate=+this.value">
+            <span class="field-suffix">% / yr</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top:14px;">Income Change Events</div>
+      ${person.incomeChangeEvents.map((evt, ei) => `
+        <div class="event-card">
+          <div class="event-header">
+            <span class="event-title">${evt.label || 'Income change in ' + evt.year}</span>
+            <div class="item-actions">
+              <button class="icon-btn" onclick="editIncomeEvent(${pi},${ei})">&#9998;</button>
+              <button class="icon-btn" onclick="getScenario().people[${pi}].incomeChangeEvents.splice(${ei},1);renderTabContent();">&times;</button>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--text-secondary);">
+            Year ${evt.year} &middot; New income: ${fmtFull(evt.newIncome)} &middot; Growth: ${evt.growthRate||0}%${evt.incomeCap ? ' &middot; Cap: '+fmtFull(evt.incomeCap) : ''}
+          </div>
+        </div>
+      `).join('')}
+      <button class="btn-add" onclick="addIncomeEvent(${pi})">+ Add income change event</button>
+    </div>`;
+  });
+
+  html += `<button class="btn-add" style="margin-top:4px;" onclick="addPerson()">+ Add person</button>`;
+  area.innerHTML = html;
+}
+
+// ---- TAXES TAB ----
+function calcFederalIncomeTaxOnly(income, filingStatus) {
+  const deduction = FED_STD_DEDUCTION[filingStatus] || 29200;
+  let taxable = Math.max(0, income - deduction);
+  const brackets = (filingStatus === 'Married Filing Jointly') ? FED_BRACKETS_MFJ : FED_BRACKETS_SINGLE;
+  let tax = 0;
+  let prev = 0;
+  let topBracketRate = 0.10;
+  for (const [limit, rate] of brackets) {
+    const chunk = Math.min(taxable, limit) - prev;
+    if (chunk <= 0) break;
+    tax += chunk * rate;
+    topBracketRate = rate;
+    prev = limit;
+  }
+  return { tax, topBracketRate, taxableIncome: taxable };
+}
+
+function calcFICA(income) {
+  const ss = Math.min(income, 168600) * 0.062;
+  const medicare = income * 0.0145;
+  const additionalMedicare = Math.max(0, income - 200000) * 0.009;
+  return { ss, medicare: medicare + additionalMedicare, total: ss + medicare + additionalMedicare };
+}
+
+function renderTaxesTab(sc, area) {
+  const stateOptions = Object.keys(STATE_TAX_RATES).sort().map(s =>
+    `<option${sc.taxes.state===s?' selected':''}>${s}</option>`
+  ).join('');
+  const cities = getCitiesForState(sc.taxes.state);
+  const cityOptions = '<option value="None"' + (sc.taxes.city==='None'?' selected':'') + '>None</option>' +
+    cities.map(c =>
+      `<option value="${c.name}"${sc.taxes.city===c.name?' selected':''}>${c.name}${c.rate > 0 ? ' ('+( c.rate*100).toFixed(2)+'%)' : ''}</option>`
+    ).join('');
+
+  // Compute actual income from all people in year 1
+  let totalIncome = 0;
+  for (const person of sc.people) {
+    let income = person.annualIncome;
+    for (const evt of person.incomeChangeEvents) {
+      if (appData.currentYear >= evt.year) {
+        income = evt.newIncome;
+      }
+    }
+    totalIncome += income;
+  }
+
+  // Detailed tax breakdown
+  const fedResult = calcFederalIncomeTaxOnly(totalIncome, sc.filingStatus);
+  const ficaResult = calcFICA(totalIncome);
+  const stateTax = totalIncome * (STATE_TAX_RATES[sc.taxes.state] || 0);
+  const cityTax = totalIncome * (CITY_TAX_RATES[sc.taxes.city] || 0);
+  const totalTax = fedResult.tax + ficaResult.total + stateTax + cityTax;
+  const afterTax = totalIncome - totalTax;
+  const effectiveRate = totalIncome > 0 ? (totalTax / totalIncome * 100) : 0;
+
+  const stateRate = (STATE_TAX_RATES[sc.taxes.state] || 0) * 100;
+  const cityRate = (CITY_TAX_RATES[sc.taxes.city] || 0) * 100;
+
+  // Bar helper: percentage of gross income
+  function taxBar(amount, color, maxPct) {
+    const pct = totalIncome > 0 ? (amount / totalIncome * 100) : 0;
+    const barWidth = maxPct > 0 ? (pct / maxPct * 100) : 0;
+    return `<div style="background:${color}22;border-radius:4px;height:8px;width:100%;margin-top:4px;overflow:hidden;">
+      <div style="background:${color};height:100%;width:${barWidth}%;border-radius:4px;transition:width 0.3s;"></div>
+    </div>`;
+  }
+  const maxPct = totalIncome > 0 ? (totalTax / totalIncome * 100) : 1;
+
+  // 5-year projection mini table
+  let projRows = '';
+  for (let y = 0; y < 5; y++) {
+    const year = appData.currentYear + y;
+    let yIncome = 0;
+    for (const person of sc.people) {
+      let inc = person.annualIncome * Math.pow(1 + person.growthRate / 100, y);
+      for (const evt of person.incomeChangeEvents) {
+        if (year >= evt.year) {
+          const yrsIn = year - evt.year;
+          let eInc = evt.newIncome * Math.pow(1 + (evt.growthRate || 0) / 100, yrsIn);
+          if (evt.incomeCap && eInc > evt.incomeCap) eInc = evt.incomeCap;
+          inc = eInc;
+        }
+      }
+      yIncome += inc;
+    }
+    // Determine state/city for that year
+    let yState = sc.taxes.state, yCity = sc.taxes.city;
+    for (const move of sc.taxes.stateMoveEvents) {
+      if (year >= move.year) { yState = move.state; yCity = move.city || 'None'; }
+    }
+    const yFed = calcFederalIncomeTaxOnly(yIncome, sc.filingStatus);
+    const yFica = calcFICA(yIncome);
+    const ySt = yIncome * (STATE_TAX_RATES[yState] || 0);
+    const yCi = yIncome * (CITY_TAX_RATES[yCity] || 0);
+    const yTotal = yFed.tax + yFica.total + ySt + yCi;
+    const yEff = yIncome > 0 ? (yTotal / yIncome * 100).toFixed(1) : '0.0';
+    projRows += `<tr>
+      <td style="padding:4px 8px;font-size:12px;">${year}</td>
+      <td style="padding:4px 8px;font-size:12px;text-align:right;">${fmt(yIncome)}</td>
+      <td style="padding:4px 8px;font-size:12px;text-align:right;">${fmt(yFed.tax)}</td>
+      <td style="padding:4px 8px;font-size:12px;text-align:right;">${fmt(ySt + yCi)}</td>
+      <td style="padding:4px 8px;font-size:12px;text-align:right;">${fmt(yFica.total)}</td>
+      <td style="padding:4px 8px;font-size:12px;text-align:right;font-weight:600;">${fmt(yTotal)}</td>
+      <td style="padding:4px 8px;font-size:12px;text-align:right;color:var(--text-secondary);">${yEff}%</td>
+      <td style="padding:4px 8px;font-size:12px;text-align:right;color:var(--accent-green);">${fmt(yIncome - yTotal)}</td>
+    </tr>`;
+  }
+
+  let html = `
+    ${scenarioTitle('Taxes')}
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">State of Residence</label>
+        <select class="field-input" style="width:220px" onchange="getScenario().taxes.state=this.value;getScenario().taxes.city='None';renderTabContent();">
+          ${stateOptions}
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">City of Residence</label>
+        <select class="field-input" style="width:220px" onchange="getScenario().taxes.city=this.value;renderTabContent();">
+          ${cityOptions}
+        </select>
+      </div>
+    </div>
+
+    <!-- Tax Mini Dashboard -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;">
+
+      <!-- Gross Income Card -->
+      <div style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:10px;padding:16px;grid-column:1/3;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:4px;">Gross Annual Income (${appData.currentYear})</div>
+            <div style="font-size:28px;font-weight:700;">${fmtFull(totalIncome)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:4px;">After-Tax Take-Home</div>
+            <div style="font-size:28px;font-weight:700;color:var(--accent-green);">${fmtFull(afterTax)}</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:0;height:12px;border-radius:6px;overflow:hidden;">
+          <div style="width:${totalIncome>0?(afterTax/totalIncome*100):0}%;background:var(--accent-green);transition:width 0.3s;" title="Take-home"></div>
+          <div style="width:${totalIncome>0?(fedResult.tax/totalIncome*100):0}%;background:#58a6ff;transition:width 0.3s;" title="Federal Income Tax"></div>
+          <div style="width:${totalIncome>0?(ficaResult.total/totalIncome*100):0}%;background:#d29922;transition:width 0.3s;" title="FICA"></div>
+          <div style="width:${totalIncome>0?(stateTax/totalIncome*100):0}%;background:#bc8cff;transition:width 0.3s;" title="State Tax"></div>
+          ${cityTax > 0 ? `<div style="width:${(cityTax/totalIncome*100)}%;background:#f778ba;transition:width 0.3s;" title="City Tax"></div>` : ''}
+        </div>
+        <div style="display:flex;gap:16px;margin-top:8px;font-size:10px;color:var(--text-secondary);flex-wrap:wrap;">
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:var(--accent-green);display:inline-block;"></span> Take-home ${totalIncome>0?(afterTax/totalIncome*100).toFixed(1):'0'}%</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#58a6ff;display:inline-block;"></span> Federal ${totalIncome>0?(fedResult.tax/totalIncome*100).toFixed(1):'0'}%</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#d29922;display:inline-block;"></span> FICA ${totalIncome>0?(ficaResult.total/totalIncome*100).toFixed(1):'0'}%</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#bc8cff;display:inline-block;"></span> State ${totalIncome>0?(stateTax/totalIncome*100).toFixed(1):'0'}%</span>
+          ${cityTax > 0 ? `<span style="display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:2px;background:#f778ba;display:inline-block;"></span> City ${(cityTax/totalIncome*100).toFixed(1)}%</span>` : ''}
+        </div>
+      </div>
+
+      <!-- Federal Tax Card -->
+      <div style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:6px;">Federal Income Tax</div>
+        <div style="font-size:22px;font-weight:700;color:#58a6ff;">${fmtFull(fedResult.tax)}</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;">
+          Marginal rate: ${(fedResult.topBracketRate*100).toFixed(0)}% &middot;
+          Effective: ${totalIncome>0?(fedResult.tax/totalIncome*100).toFixed(1):'0'}%
+        </div>
+        ${taxBar(fedResult.tax, '#58a6ff', maxPct)}
+        <div style="font-size:10px;color:var(--text-muted);margin-top:6px;">
+          Filing: ${sc.filingStatus}<br>
+          Std deduction: ${fmtFull(FED_STD_DEDUCTION[sc.filingStatus]||29200)}<br>
+          Taxable income: ${fmtFull(fedResult.taxableIncome)}
+        </div>
+      </div>
+
+      <!-- FICA Card -->
+      <div style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:6px;">FICA (Social Security + Medicare)</div>
+        <div style="font-size:22px;font-weight:700;color:#d29922;">${fmtFull(ficaResult.total)}</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;">
+          Effective: ${totalIncome>0?(ficaResult.total/totalIncome*100).toFixed(1):'0'}%
+        </div>
+        ${taxBar(ficaResult.total, '#d29922', maxPct)}
+        <div style="font-size:10px;color:var(--text-muted);margin-top:6px;">
+          Social Security: ${fmtFull(ficaResult.ss)} (6.2% up to $168.6K)<br>
+          Medicare: ${fmtFull(ficaResult.medicare)} (1.45%${totalIncome>200000?' + 0.9% surtax':''})
+        </div>
+      </div>
+
+      <!-- State Tax Card -->
+      <div style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:6px;">State Tax &mdash; ${sc.taxes.state}</div>
+        <div style="font-size:22px;font-weight:700;color:#bc8cff;">${stateTax > 0 ? fmtFull(stateTax) : '$0'}</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;">
+          Rate: ${stateRate.toFixed(2)}% &middot;
+          Effective: ${totalIncome>0?(stateTax/totalIncome*100).toFixed(1):'0'}%
+        </div>
+        ${taxBar(stateTax, '#bc8cff', maxPct)}
+        ${stateTax === 0 ? `<div style="font-size:10px;color:var(--accent-green);margin-top:6px;">No state income tax</div>` : ''}
+      </div>
+
+      <!-- City Tax Card -->
+      <div style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:6px;">City Tax &mdash; ${sc.taxes.city}</div>
+        <div style="font-size:22px;font-weight:700;color:#f778ba;">${cityTax > 0 ? fmtFull(cityTax) : '$0'}</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;">
+          Rate: ${cityRate.toFixed(2)}% &middot;
+          Effective: ${totalIncome>0?(cityTax/totalIncome*100).toFixed(1):'0'}%
+        </div>
+        ${taxBar(cityTax, '#f778ba', maxPct)}
+        ${cityTax === 0 ? `<div style="font-size:10px;color:var(--accent-green);margin-top:6px;">No city income tax</div>` : ''}
+      </div>
+
+      <!-- Total Tax Summary Card -->
+      <div style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:10px;padding:14px;grid-column:1/3;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:4px;">Total Tax Burden</div>
+            <div style="font-size:24px;font-weight:700;color:var(--accent-red);">${fmtFull(totalTax)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:4px;">Effective Tax Rate</div>
+            <div style="font-size:24px;font-weight:700;color:var(--accent-red);">${effectiveRate.toFixed(1)}%</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-secondary);margin-bottom:4px;">Monthly Take-Home</div>
+            <div style="font-size:24px;font-weight:700;color:var(--accent-green);">${fmtFull(afterTax / 12)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5-Year Tax Projection -->
+    <div class="section-label" style="margin-top:20px;">5-Year Tax Projection</div>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr style="border-bottom:2px solid var(--border);">
+            <th style="padding:6px 8px;text-align:left;font-size:10px;text-transform:uppercase;color:var(--text-secondary);">Year</th>
+            <th style="padding:6px 8px;text-align:right;font-size:10px;text-transform:uppercase;color:var(--text-secondary);">Income</th>
+            <th style="padding:6px 8px;text-align:right;font-size:10px;text-transform:uppercase;color:#58a6ff;">Federal</th>
+            <th style="padding:6px 8px;text-align:right;font-size:10px;text-transform:uppercase;color:#bc8cff;">State/City</th>
+            <th style="padding:6px 8px;text-align:right;font-size:10px;text-transform:uppercase;color:#d29922;">FICA</th>
+            <th style="padding:6px 8px;text-align:right;font-size:10px;text-transform:uppercase;color:var(--text-secondary);">Total Tax</th>
+            <th style="padding:6px 8px;text-align:right;font-size:10px;text-transform:uppercase;color:var(--text-secondary);">Eff. Rate</th>
+            <th style="padding:6px 8px;text-align:right;font-size:10px;text-transform:uppercase;color:var(--accent-green);">Take-Home</th>
+          </tr>
+        </thead>
+        <tbody>${projRows}</tbody>
+      </table>
+    </div>
+
+    <div class="section-label" style="margin-top:20px;">State Move Events</div>
+    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">
+      Plan future relocations and how they affect your tax situation.
+    </div>
+    ${sc.taxes.stateMoveEvents.map((evt, ei) => `
+      <div class="event-card">
+        <div class="event-header">
+          <span class="event-title">Move to ${evt.state}${evt.city && evt.city !== 'None' ? ', ' + evt.city : ''} in ${evt.year}</span>
+          <div class="item-actions">
+            <button class="icon-btn" onclick="editStateMoveEvent(${ei})">&#9998;</button>
+            <button class="icon-btn" onclick="getScenario().taxes.stateMoveEvents.splice(${ei},1);renderTabContent();">&times;</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-secondary);">
+          State rate: ${((STATE_TAX_RATES[evt.state]||0)*100).toFixed(2)}% &middot; City rate: ${((CITY_TAX_RATES[evt.city]||0)*100).toFixed(2)}%
+        </div>
+      </div>
+    `).join('')}
+    <button class="btn-add" onclick="addStateMoveEvent()">+ Add state move</button>
+  `;
+  area.innerHTML = html;
+}
+
+// ---- MAJOR EXPENSES TAB ----
+function renderExpensesTab(sc, area) {
+  let html = `
+    ${scenarioTitle('Major Expenses')}
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Base Annual Expenses (living costs)</label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span style="color:var(--text-secondary)">$</span>
+          <input class="field-input" type="number" value="${sc.expenses.annual}"
+                 onchange="getScenario().expenses.annual=+this.value">
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Annual Expense Growth</label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <input class="field-input field-input-xs" type="number" step="0.1" value="${sc.expenses.expenseGrowth}"
+                 onchange="getScenario().expenses.expenseGrowth=+this.value">
+          <span class="field-suffix">% / yr</span>
+        </div>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Annual Retirement Spending</label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <span style="color:var(--text-secondary)">$</span>
+          <input class="field-input" type="number" value="${sc.annualRetirementSpending||200000}"
+                 onchange="getScenario().annualRetirementSpending=+this.value">
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:20px;">Major Expense Items</div>
+    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;">
+      Add one-time or recurring major expenses like childcare, tuition, cars, loans, etc.
+    </div>
+  `;
+
+  const categories = ['Childcare', 'Education/Tuition', 'Vehicles', 'Loans/Debt', 'Housing', 'Healthcare', 'Other'];
+
+  categories.forEach(cat => {
+    const items = sc.expenses.items.filter(it => it.category === cat);
+    if (items.length > 0) {
+      html += `<div class="expense-category"><div class="expense-category-title">${cat}</div>`;
+      items.forEach((item, idx) => {
+        const globalIdx = sc.expenses.items.indexOf(item);
+        html += `
+          <div class="item-card">
+            <div class="item-info">
+              <div class="item-name">${item.name}</div>
+              <div class="item-detail">${fmtFull(item.annualCost)}/yr &middot; ${item.startYear}${item.endYear && item.endYear !== item.startYear ? '-'+item.endYear : ''}</div>
+            </div>
+            <div class="item-actions">
+              <button class="icon-btn" onclick="editExpenseItem(${globalIdx})">&#9998;</button>
+              <button class="icon-btn" onclick="getScenario().expenses.items.splice(${globalIdx},1);renderTabContent();">&times;</button>
+            </div>
+          </div>`;
+      });
+      html += `</div>`;
+    }
+  });
+
+  // Show uncategorized items
+  const uncategorized = sc.expenses.items.filter(it => !it.category || !categories.includes(it.category));
+  uncategorized.forEach((item) => {
+    const globalIdx = sc.expenses.items.indexOf(item);
+    html += `
+      <div class="item-card">
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-detail">${fmtFull(item.annualCost)}/yr &middot; ${item.startYear}${item.endYear && item.endYear !== item.startYear ? '-'+item.endYear : ''}</div>
+        </div>
+        <div class="item-actions">
+          <button class="icon-btn" onclick="editExpenseItem(${globalIdx})">&#9998;</button>
+          <button class="icon-btn" onclick="getScenario().expenses.items.splice(${globalIdx},1);renderTabContent();">&times;</button>
+        </div>
+      </div>`;
+  });
+
+  html += `<button class="btn-add" onclick="addExpenseItem()">+ Add major expense</button>`;
+  area.innerHTML = html;
+}
+
+// ---- SCENARIOS TAB ----
+function renderScenariosTab(area) {
+  let html = `<div class="content-title">Manage Scenarios</div>
+    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:16px;">
+      Create and compare different retirement scenarios. Each scenario has its own portfolio, income, tax, and expense settings.
+    </div>`;
+
+  appData.scenarios.forEach((sc, idx) => {
+    const color = SCENARIO_COLORS[idx % SCENARIO_COLORS.length];
+    const proj = projectScenario(sc);
+    const finalNW = proj[proj.length - 1].netWorth;
+    const retYear = sc.retirementYear || (appData.currentYear + appData.retirementAge - appData.currentAge);
+    const retEntry = proj.find(p => p.year === retYear);
+    const retNW = retEntry ? retEntry.netWorth : finalNW;
+
+    html += `
+      <div class="item-card" style="border-left:3px solid ${color};">
+        <div class="item-info">
+          <div class="item-name" style="font-size:14px;">${sc.name}</div>
+          <div class="item-detail">
+            Portfolio: ${fmtFull(sc.portfolio.currentValue)} at ${sc.portfolio.annualReturn}% &middot;
+            ${sc.people.length} earner${sc.people.length>1?'s':''} &middot;
+            ${sc.taxes.state} &middot;
+            Net worth at retirement: <strong style="color:${color}">${fmt(retNW)}</strong>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn" onclick="renameScenario(${idx})">Rename</button>
+          <button class="btn" onclick="duplicateScenario(${idx})">Duplicate</button>
+          ${appData.scenarios.length > 1 ? `<button class="btn btn-danger" onclick="deleteScenario(${idx})">Delete</button>` : ''}
+        </div>
+      </div>`;
+  });
+
+  html += `<button class="btn-add" style="margin-top:8px;" onclick="openAddScenario()">+ Add scenario</button>`;
+  area.innerHTML = html;
+}
+
+// ---- SETTINGS TAB ----
+function renderSettingsTab(area) {
+  area.innerHTML = `
+    <div class="content-title">Settings</div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Current Age</div>
+        <div class="settings-desc">Your age in ${appData.currentYear}</div>
+      </div>
+      <input class="field-input field-input-sm" type="number" value="${appData.currentAge}"
+             onchange="appData.currentAge=+this.value;renderAll();">
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Target Retirement Age</div>
+        <div class="settings-desc">Age when income stops and retirement spending begins</div>
+      </div>
+      <input class="field-input field-input-sm" type="number" value="${appData.retirementAge}"
+             onchange="appData.retirementAge=+this.value;renderAll();">
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Starting Year</div>
+        <div class="settings-desc">First year of projections</div>
+      </div>
+      <input class="field-input field-input-sm" type="number" value="${appData.currentYear}"
+             onchange="appData.currentYear=+this.value;renderAll();">
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Projection Length</div>
+        <div class="settings-desc">Number of years to project</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input class="field-input field-input-xs" type="number" value="${appData.projectionYears}"
+               onchange="appData.projectionYears=+this.value;renderAll();">
+        <span class="field-suffix">years</span>
+      </div>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Export Data</div>
+        <div class="settings-desc">Download all scenario data as JSON</div>
+      </div>
+      <button class="btn" onclick="exportData()">Export JSON</button>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Import Data</div>
+        <div class="settings-desc">Load previously exported scenario data</div>
+      </div>
+      <div>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+        <button class="btn" onclick="document.getElementById('importFile').click()">Import JSON</button>
+      </div>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Save to Browser</div>
+        <div class="settings-desc">Persist data across browser sessions (localStorage)</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="saveToLocalStorage()">Save</button>
+        <button class="btn" onclick="loadFromLocalStorage()">Load</button>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// ACTIONS / MODALS
+// ============================================================
+
+function getScenario() {
+  return appData.scenarios[appData.activeScenario];
+}
+
+// --- Other Assets ---
+function addOtherAsset() {
+  showEditModal('Add Other Asset', `
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Asset Name</label>
+      <input class="field-input" id="modal_assetName" placeholder="e.g. Secondary home" style="width:100%">
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Value</label>
+        <input class="field-input" id="modal_assetValue" type="number" placeholder="500000">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Annual Growth Rate %</label>
+        <input class="field-input field-input-xs" id="modal_assetGrowth" type="number" value="0">
+      </div>
+    </div>
+  `, () => {
+    getScenario().otherAssets.push({
+      name: document.getElementById('modal_assetName').value || 'Asset',
+      value: +document.getElementById('modal_assetValue').value || 0,
+      growthRate: +document.getElementById('modal_assetGrowth').value || 0
+    });
+    renderTabContent();
+  });
+}
+
+function editOtherAsset(idx) {
+  const a = getScenario().otherAssets[idx];
+  showEditModal('Edit Asset', `
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Asset Name</label>
+      <input class="field-input" id="modal_assetName" value="${a.name}" style="width:100%">
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Value</label>
+        <input class="field-input" id="modal_assetValue" type="number" value="${a.value}">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Annual Growth Rate %</label>
+        <input class="field-input field-input-xs" id="modal_assetGrowth" type="number" value="${a.growthRate||0}">
+      </div>
+    </div>
+  `, () => {
+    a.name = document.getElementById('modal_assetName').value || 'Asset';
+    a.value = +document.getElementById('modal_assetValue').value || 0;
+    a.growthRate = +document.getElementById('modal_assetGrowth').value || 0;
+    renderTabContent();
+  });
+}
+
+// --- Income Events ---
+function addIncomeEvent(personIdx) {
+  showEditModal('Add Income Change Event', `
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Label</label>
+      <input class="field-input" id="modal_evtLabel" placeholder="e.g. New role at Company X" style="width:100%">
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Starting Year</label>
+        <input class="field-input field-input-sm" id="modal_evtYear" type="number" value="${appData.currentYear+2}">
+      </div>
+      <div class="field-group">
+        <label class="field-label">New Annual Income</label>
+        <input class="field-input" id="modal_evtIncome" type="number" placeholder="300000">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Growth Rate After Change</label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <input class="field-input field-input-xs" id="modal_evtGrowth" type="number" value="3">
+          <span class="field-suffix">% / yr</span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Income Cap (optional)</label>
+        <input class="field-input" id="modal_evtCap" type="number" placeholder="No cap">
+      </div>
+    </div>
+  `, () => {
+    getScenario().people[personIdx].incomeChangeEvents.push({
+      label: document.getElementById('modal_evtLabel').value,
+      year: +document.getElementById('modal_evtYear').value,
+      newIncome: +document.getElementById('modal_evtIncome').value || 0,
+      growthRate: +document.getElementById('modal_evtGrowth').value || 0,
+      incomeCap: +document.getElementById('modal_evtCap').value || null
+    });
+    getScenario().people[personIdx].incomeChangeEvents.sort((a,b) => a.year - b.year);
+    renderTabContent();
+  });
+}
+
+function editIncomeEvent(personIdx, evtIdx) {
+  const evt = getScenario().people[personIdx].incomeChangeEvents[evtIdx];
+  showEditModal('Edit Income Change Event', `
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Label</label>
+      <input class="field-input" id="modal_evtLabel" value="${evt.label||''}" style="width:100%">
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Starting Year</label>
+        <input class="field-input field-input-sm" id="modal_evtYear" type="number" value="${evt.year}">
+      </div>
+      <div class="field-group">
+        <label class="field-label">New Annual Income</label>
+        <input class="field-input" id="modal_evtIncome" type="number" value="${evt.newIncome}">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Growth Rate After Change</label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <input class="field-input field-input-xs" id="modal_evtGrowth" type="number" value="${evt.growthRate||0}">
+          <span class="field-suffix">% / yr</span>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Income Cap (optional)</label>
+        <input class="field-input" id="modal_evtCap" type="number" value="${evt.incomeCap||''}">
+      </div>
+    </div>
+  `, () => {
+    evt.label = document.getElementById('modal_evtLabel').value;
+    evt.year = +document.getElementById('modal_evtYear').value;
+    evt.newIncome = +document.getElementById('modal_evtIncome').value || 0;
+    evt.growthRate = +document.getElementById('modal_evtGrowth').value || 0;
+    evt.incomeCap = +document.getElementById('modal_evtCap').value || null;
+    getScenario().people[personIdx].incomeChangeEvents.sort((a,b) => a.year - b.year);
+    renderTabContent();
+  });
+}
+
+function addPerson() {
+  getScenario().people.push({
+    name: 'Person ' + (getScenario().people.length + 1),
+    annualIncome: 100000,
+    growthRate: 3,
+    incomeChangeEvents: []
+  });
+  renderTabContent();
+}
+
+// --- State Move Events ---
+function updateMoveCityDropdown(stateSelectId, citySelectId, selectedCity) {
+  const stateVal = document.getElementById(stateSelectId).value;
+  const cities = getCitiesForState(stateVal);
+  const sel = document.getElementById(citySelectId);
+  sel.innerHTML = '<option value="None">None</option>' +
+    cities.map(c =>
+      `<option value="${c.name}"${c.name===selectedCity?' selected':''}>${c.name}${c.rate > 0 ? ' ('+(c.rate*100).toFixed(2)+'%)' : ''}</option>`
+    ).join('');
+}
+
+function addStateMoveEvent() {
+  const defaultState = 'California';
+  const stateOptions = Object.keys(STATE_TAX_RATES).sort().map(s =>
+    `<option${s===defaultState?' selected':''}>${s}</option>`
+  ).join('');
+  const defaultCities = getCitiesForState(defaultState);
+  const cityOptions = '<option value="None">None</option>' +
+    defaultCities.map(c =>
+      `<option value="${c.name}">${c.name}${c.rate > 0 ? ' ('+(c.rate*100).toFixed(2)+'%)' : ''}</option>`
+    ).join('');
+
+  showEditModal('Add State Move', `
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Year of Move</label>
+        <input class="field-input field-input-sm" id="modal_moveYear" type="number" value="${appData.currentYear+2}">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">New State</label>
+        <select class="field-input" id="modal_moveState" style="width:220px"
+                onchange="updateMoveCityDropdown('modal_moveState','modal_moveCity','')">${stateOptions}</select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">New City</label>
+        <select class="field-input" id="modal_moveCity" style="width:220px">${cityOptions}</select>
+      </div>
+    </div>
+  `, () => {
+    getScenario().taxes.stateMoveEvents.push({
+      year: +document.getElementById('modal_moveYear').value,
+      state: document.getElementById('modal_moveState').value,
+      city: document.getElementById('modal_moveCity').value
+    });
+    getScenario().taxes.stateMoveEvents.sort((a,b) => a.year - b.year);
+    renderTabContent();
+  });
+}
+
+function editStateMoveEvent(idx) {
+  const evt = getScenario().taxes.stateMoveEvents[idx];
+  const stateOptions = Object.keys(STATE_TAX_RATES).sort().map(s => `<option${evt.state===s?' selected':''}>${s}</option>`).join('');
+  const cities = getCitiesForState(evt.state);
+  const cityOptions = '<option value="None"' + (evt.city==='None'?' selected':'') + '>None</option>' +
+    cities.map(c =>
+      `<option value="${c.name}"${evt.city===c.name?' selected':''}>${c.name}${c.rate > 0 ? ' ('+(c.rate*100).toFixed(2)+'%)' : ''}</option>`
+    ).join('');
+
+  showEditModal('Edit State Move', `
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Year of Move</label>
+        <input class="field-input field-input-sm" id="modal_moveYear" type="number" value="${evt.year}">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">New State</label>
+        <select class="field-input" id="modal_moveState" style="width:220px"
+                onchange="updateMoveCityDropdown('modal_moveState','modal_moveCity','')">${stateOptions}</select>
+      </div>
+      <div class="field-group">
+        <label class="field-label">New City</label>
+        <select class="field-input" id="modal_moveCity" style="width:220px">${cityOptions}</select>
+      </div>
+    </div>
+  `, () => {
+    evt.year = +document.getElementById('modal_moveYear').value;
+    evt.state = document.getElementById('modal_moveState').value;
+    evt.city = document.getElementById('modal_moveCity').value;
+    getScenario().taxes.stateMoveEvents.sort((a,b) => a.year - b.year);
+    renderTabContent();
+  });
+}
+
+// --- Expense Items ---
+function addExpenseItem() {
+  showEditModal('Add Major Expense', `
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Expense Name</label>
+      <input class="field-input" id="modal_expName" placeholder="e.g. Childcare" style="width:100%">
+    </div>
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Category</label>
+      <select class="field-input" id="modal_expCategory" style="width:100%">
+        <option>Childcare</option><option>Education/Tuition</option><option>Vehicles</option>
+        <option>Loans/Debt</option><option>Housing</option><option>Healthcare</option><option>Other</option>
+      </select>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Annual Cost</label>
+        <input class="field-input" id="modal_expCost" type="number" placeholder="25000">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Start Year</label>
+        <input class="field-input field-input-sm" id="modal_expStart" type="number" value="${appData.currentYear}">
+      </div>
+      <div class="field-group">
+        <label class="field-label">End Year</label>
+        <input class="field-input field-input-sm" id="modal_expEnd" type="number" value="${appData.currentYear+5}">
+      </div>
+    </div>
+  `, () => {
+    getScenario().expenses.items.push({
+      name: document.getElementById('modal_expName').value || 'Expense',
+      category: document.getElementById('modal_expCategory').value,
+      annualCost: +document.getElementById('modal_expCost').value || 0,
+      startYear: +document.getElementById('modal_expStart').value,
+      endYear: +document.getElementById('modal_expEnd').value
+    });
+    renderTabContent();
+  });
+}
+
+function editExpenseItem(idx) {
+  const item = getScenario().expenses.items[idx];
+  const cats = ['Childcare','Education/Tuition','Vehicles','Loans/Debt','Housing','Healthcare','Other'];
+  showEditModal('Edit Expense', `
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Expense Name</label>
+      <input class="field-input" id="modal_expName" value="${item.name}" style="width:100%">
+    </div>
+    <div class="field-group" style="margin-bottom:12px;">
+      <label class="field-label">Category</label>
+      <select class="field-input" id="modal_expCategory" style="width:100%">
+        ${cats.map(c => `<option${item.category===c?' selected':''}>${c}</option>`).join('')}
+      </select>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Annual Cost</label>
+        <input class="field-input" id="modal_expCost" type="number" value="${item.annualCost}">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group">
+        <label class="field-label">Start Year</label>
+        <input class="field-input field-input-sm" id="modal_expStart" type="number" value="${item.startYear}">
+      </div>
+      <div class="field-group">
+        <label class="field-label">End Year</label>
+        <input class="field-input field-input-sm" id="modal_expEnd" type="number" value="${item.endYear}">
+      </div>
+    </div>
+  `, () => {
+    item.name = document.getElementById('modal_expName').value || 'Expense';
+    item.category = document.getElementById('modal_expCategory').value;
+    item.annualCost = +document.getElementById('modal_expCost').value || 0;
+    item.startYear = +document.getElementById('modal_expStart').value;
+    item.endYear = +document.getElementById('modal_expEnd').value;
+    renderTabContent();
+  });
+}
+
+// --- Scenarios ---
+function openAddScenario() {
+  const sel = document.getElementById('baseScenarioSelect');
+  sel.innerHTML = '<option value="">Start from scratch</option>' +
+    appData.scenarios.map((sc, i) => `<option value="${i}">${sc.name}</option>`).join('');
+  document.getElementById('newScenarioName').value = '';
+  document.getElementById('scenarioModal').classList.add('show');
+}
+
+function addScenario() {
+  const name = document.getElementById('newScenarioName').value || 'Scenario ' + (appData.scenarios.length + 1);
+  const baseVal = document.getElementById('baseScenarioSelect').value;
+  let newSc;
+  if (baseVal !== '') {
+    newSc = JSON.parse(JSON.stringify(appData.scenarios[+baseVal]));
+    newSc.name = name;
+  } else {
+    newSc = createDefaultScenario(name);
+  }
+  appData.scenarios.push(newSc);
+  appData.activeScenario = appData.scenarios.length - 1;
+  closeModal('scenarioModal');
+  renderAll();
+}
+
+function deleteScenario(idx) {
+  if (appData.scenarios.length <= 1) return;
+  appData.scenarios.splice(idx, 1);
+  if (appData.activeScenario >= appData.scenarios.length) appData.activeScenario = 0;
+  renderAll();
+}
+
+function duplicateScenario(idx) {
+  const copy = JSON.parse(JSON.stringify(appData.scenarios[idx]));
+  copy.name = copy.name + ' (copy)';
+  appData.scenarios.push(copy);
+  renderAll();
+}
+
+function renameScenario(idx) {
+  showEditModal('Rename Scenario', `
+    <div class="field-group">
+      <label class="field-label">Scenario Name</label>
+      <input class="field-input" id="modal_scName" value="${appData.scenarios[idx].name}" style="width:100%">
+    </div>
+  `, () => {
+    appData.scenarios[idx].name = document.getElementById('modal_scName').value || 'Scenario';
+    renderAll();
+  });
+}
+
+// --- Modal Helpers ---
+function showEditModal(title, bodyHtml, onSave) {
+  const modal = document.getElementById('editModalContent');
+  modal.innerHTML = `
+    <h3>${title}</h3>
+    ${bodyHtml}
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('editModal')">Cancel</button>
+      <button class="btn btn-primary" id="modalSaveBtn">Save</button>
+    </div>
+  `;
+  document.getElementById('editModal').classList.add('show');
+  document.getElementById('modalSaveBtn').onclick = () => {
+    onSave();
+    closeModal('editModal');
+  };
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('show');
+  });
+});
+
+// --- Data Export/Import ---
+function exportData() {
+  const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'retirement-plan.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      Object.assign(appData, data);
+      renderAll();
+    } catch (err) {
+      alert('Invalid JSON file');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function saveToLocalStorage() {
+  localStorage.setItem('retirementPlan', JSON.stringify(appData));
+  alert('Saved to browser storage!');
+}
+
+function loadFromLocalStorage() {
+  const saved = localStorage.getItem('retirementPlan');
+  if (saved) {
+    Object.assign(appData, JSON.parse(saved));
+    renderAll();
+  } else {
+    alert('No saved data found.');
+  }
+}
+
+// ============================================================
+// MASTER RENDER
+// ============================================================
+
+function autoSave() {
+  try { localStorage.setItem('retirementPlan', JSON.stringify(appData)); } catch(e) {}
+}
+
+function updateChart() {
+  renderChart();
+  if (currentView === 'table') renderTable();
+  autoSave();
+}
+
+function renderAll() {
+  renderScenarioPills();
+  renderChart();
+  if (currentView === 'table') renderTable();
+  renderTabContent();
+  autoSave();
+}
+
+// Auto-load from localStorage on startup
+(function init() {
+  const saved = localStorage.getItem('retirementPlan');
+  if (saved) {
+    try {
+      Object.assign(appData, JSON.parse(saved));
+    } catch(e) {}
+  }
+  renderAll();
+})();
+
+// Also auto-save on any input change (catches inline onchange handlers)
+document.addEventListener('change', () => { autoSave(); });
+document.addEventListener('input', () => { clearTimeout(window._autoSaveTimer); window._autoSaveTimer = setTimeout(autoSave, 500); });
+</script>
+</body>
+</html>
